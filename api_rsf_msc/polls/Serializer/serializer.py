@@ -2,8 +2,10 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from ..models import RegisterUser, Properties, Notifications, LocalRepresentative, Owner, Address
-
+from rest_framework.permissions import IsAdminUser
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework import generics
+from django.contrib.auth.models import User
 
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
@@ -16,8 +18,8 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
 class Register(serializers.ModelSerializer):
+    id = serializers.ReadOnlyField
     email = serializers.EmailField(
-        required=True,
         validators=[UniqueValidator(queryset=RegisterUser.objects.all())]
     )
     password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
@@ -27,7 +29,7 @@ class Register(serializers.ModelSerializer):
     rgSSP = serializers.CharField(max_length=17)
     birthDate = serializers.DateTimeField
     cellphone = serializers.CharField(max_length=14)
-    role = serializers.UUIDField
+    role = serializers.ReadOnlyField
 
 
     class Meta:
@@ -54,6 +56,17 @@ class Register(serializers.ModelSerializer):
 
 
 class CreateProprietes(serializers.ModelSerializer):
+
+    id = serializers.ReadOnlyField()
+    type = serializers.CharField(max_length=100)
+    name = serializers.CharField(max_length=100)
+    institution = serializers.CharField(max_length=10)
+    zip_code = serializers.IntegerField
+    number = serializers.IntegerField
+    neighborhood = serializers.CharField(max_length=100)
+    complement = serializers.CharField(max_length=10)
+    state = serializers.CharField(max_length=10)
+    city = serializers.CharField(max_length=20)
     class Meta:
         model = Properties
         fields = (
@@ -70,16 +83,8 @@ class CreateProprietes(serializers.ModelSerializer):
         )
 
     def create(self, validated_data):
-        properties = Properties.Objects.create_proprietes(type=validated_data['type'],
-                                                          name=validated_data['name'],
-                                                          institution=validated_data['institution'],
-                                                          zip_code=validated_data['zip_code'],
-                                                          number=validated_data['number'],
-                                                          neighborhood=validated_data['neighborhood'],
-                                                          complement=validated_data['complement'],
-                                                          state=validated_data['state'],
-                                                          city=validated_data['city'])
-        return properties
+        return Properties(**validated_data)
+
 
 
 class CreateNotifications(serializers.ModelSerializer):
@@ -99,6 +104,8 @@ class CreateNotifications(serializers.ModelSerializer):
                                                                   content=validated_data['content'],
                                                                   read= validated_data['read'])
         return notificaties
+
+
 
 class CreateLocalRepresentative(serializers.ModelSerializer):
     class Meta:
@@ -210,3 +217,13 @@ class PasswordChangeSerializer(serializers.Serializer):
         return value
 
 
+class UserList(generics.ListCreateAPIView):
+    queryset = User.objects.all()
+    serializer_class = RegisterUser
+    permission_classes = [IsAdminUser]
+
+    '''def list(self, request):
+        # Note the use of `get_queryset()` instead of `self.queryset`
+        queryset = self.get_queryset()
+        serializer = RegisterUser(queryset, many=True)
+        return Response(serializer.data)'''

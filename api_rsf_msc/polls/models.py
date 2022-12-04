@@ -13,7 +13,7 @@ class role(models.Model):
     name = models.CharField(max_length=100)
 
 class RegisterUser(models.Model):
-    id = models.UUIDField(primary_key=True,default=idUser,editable=False, unique=True)
+    id = models.UUIDField(primary_key=True,editable=False, unique=True)
     name = models.CharField(max_length=100)
     documentsNumber = models.CharField(max_length=14)
     email = models.EmailField(max_length=255, unique=True)
@@ -23,7 +23,8 @@ class RegisterUser(models.Model):
     cellphone = models.CharField(max_length=14)
     role = models.ForeignKey(role, on_delete=models.CASCADE, null = False)
 
-
+    def __str__(self):
+        return self.id, self.name
 
 class Notifications(models.Model):
     id = models.UUIDField(primary_key=True, default=idUser, editable=False, unique=True)
